@@ -1,0 +1,194 @@
+rules_version = '2';
+
+// Namdapha House — Firestore security rules.
+// Roles live on users/{uid}: super_admin, web_admin, moderator, student.
+// Every client write is mirrored here so the dashboard can never exceed the
+// permissions the brief grants each role.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function role() {
+      return signedIn() ? profile().role : '';
+    }
+
+    function activeUser() {
+      return signedIn() && profile().active == true;
+    }
+
+    function isSuper() {
+      return activeUser() && role() == 'super_admin';
+    }
+
+    function isAdmin() {
+      return activeUser() && (role() == 'super_admin' || role() == 'web_admin');
+    }
+
+    function isStaff() {
+      return isAdmin() || (activeUser() && role() == 'moderator');
+    }
+
+    // Admins reach every domain; moderators only the ones assigned to them.
+    function inDomain(domain) {
+      return isAdmin()
+        || (activeUser() && role() == 'moderator' && domain in profile().domains);
+    }
+
+    // ---------------------------------------------------------------- profiles
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+
+      // Self-signup may only create a plain, active student profile.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'student'
+        && request.resource.data.active == true
+        && request.resource.data.domains.size() == 0;
+
+      // Only a super admin can change role, domains or access.
+      allow update: if isSuper()
+        || (signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.domains == resource.data.domains
+          && request.resource.data.active == resource.data.active);
+
+      allow delete: if isSuper();
+    }
+
+    // ------------------------------------------------------------ public site
+    match /content/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /councilYears/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /councilMembers/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /domains/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /events/{docId} {
+      allow read: if true;
+      allow create: if isStaff() && inDomain(request.resource.data.domain);
+      allow update: if isStaff()
+        && inDomain(resource.data.domain)
+        && inDomain(request.resource.data.domain);
+      allow delete: if isAdmin() || (isStaff() && inDomain(resource.data.domain));
+    }
+
+    match /resources/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Certificates are public so /verify works without an account. Writes are
+    // restricted to staff (moderators issue certificates for their domains).
+    match /certificates/{docId} {
+      allow read: if true;
+      allow create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // --------------------------------------------------------------- the arena
+    match /winners/{docId} {
+      allow read: if isStaff();
+      allow create: if isStaff() && inDomain(request.resource.data.domain);
+      allow update: if isStaff()
+        && inDomain(resource.data.domain)
+        && inDomain(request.resource.data.domain);
+      allow delete: if isAdmin() || (isStaff() && inDomain(resource.data.domain));
+    }
+
+    // The student registry holds contact details, so it stays staff-only.
+    match /students/{docId} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // Public leaderboard reads verified activity records; writes are staff-only.
+    match /activities/{docId} {
+      allow read: if true;
+      allow create: if isStaff() && inDomain(request.resource.data.domain);
+      allow update: if isStaff()
+        && inDomain(resource.data.domain)
+        && inDomain(request.resource.data.domain);
+      allow delete: if isAdmin() || (isStaff() && inDomain(resource.data.domain));
+    }
+
+    // ---------------------------------------------------------------- the hub
+    match /threads/{docId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && activeUser()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.hidden == false;
+      allow update: if isStaff()
+        || (signedIn()
+          && activeUser()
+          && resource.data.authorUid == request.auth.uid
+          && request.resource.data.authorUid == resource.data.authorUid
+          && request.resource.data.hidden == resource.data.hidden
+          && request.resource.data.pinned == resource.data.pinned
+          && request.resource.data.locked == resource.data.locked);
+      allow delete: if isAdmin();
+    }
+
+    match /comments/{docId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && activeUser()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.hidden == false;
+      allow update: if isStaff()
+        || (signedIn()
+          && activeUser()
+          && resource.data.authorUid == request.auth.uid
+          && request.resource.data.hidden == resource.data.hidden);
+      allow delete: if isAdmin();
+    }
+
+    match /reports/{docId} {
+      allow read: if isStaff();
+      allow create: if signedIn() && activeUser();
+      allow update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------- operations
+    match /emailTemplates/{docId} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    match /emailLogs/{docId} {
+      allow read: if isStaff();
+      allow create: if isStaff();
+      allow update, delete: if isAdmin();
+    }
+
+    match /auditLogs/{docId} {
+      allow read: if isAdmin();
+      allow create: if isStaff();
+      allow update, delete: if false;
+    }
+  }
+}

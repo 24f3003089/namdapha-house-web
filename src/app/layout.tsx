@@ -1,37 +1,24 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Caveat,
-  Cinzel,
-  Instrument_Serif,
-  JetBrains_Mono,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
+import { Fraunces, JetBrains_Mono, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { CursorFx } from "@/components/site/CursorFx";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
-const cinzel = Cinzel({
-  variable: "--font-cinzel",
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
-  display: "swap",
-});
-
-const instrument = Instrument_Serif({
-  variable: "--font-instrument",
-  subsets: ["latin"],
-  weight: "400",
+  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
   display: "swap",
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const sourceSans = Source_Sans_3({
+  variable: "--font-source-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -39,13 +26,6 @@ const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
-  display: "swap",
-});
-
-const caveat = Caveat({
-  variable: "--font-caveat",
-  subsets: ["latin"],
-  weight: ["600", "700"],
   display: "swap",
 });
 
@@ -72,7 +52,6 @@ export const metadata: Metadata = {
     "Student House",
     "Student Community",
     "House Council",
-    "Namdapha",
   ],
   authors: [{ name: "Namdapha WebOps Team" }],
   alternates: {
@@ -87,10 +66,10 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: [
       {
-        url: "/images/namdapha-transition.png",
-        width: 1376,
-        height: 768,
-        alt: "Golden sunrise rising over the misty hills and Noa-Dihing river of Namdapha",
+        url: "/images/namdapha-forest.webp",
+        width: 1600,
+        height: 1200,
+        alt: "Namdapha forest canopy and mountain ridges in Arunachal Pradesh",
       },
     ],
   },
@@ -98,11 +77,13 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${SITE_NAME} | IIT Madras BS Degree`,
     description: SITE_DESCRIPTION,
-    images: ["/images/namdapha-transition.png"],
+    images: ["/images/namdapha-forest.webp"],
   },
+  // Kept noindex while placeholder/sample data is displayed.
+  // Switch to `{ index: true, follow: true }` once live verified data is published.
   robots: {
-    index: true,
-    follow: true,
+    index: false,
+    follow: false,
   },
 };
 
@@ -114,10 +95,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${cinzel.variable} ${instrument.variable} ${jakarta.variable} ${jetbrains.variable} ${caveat.variable} scroll-smooth`}
+      className={`${fraunces.variable} ${sourceSans.variable} ${jetbrains.variable} scroll-smooth`}
     >
       <body className="min-h-screen bg-charcoal font-sans text-ivory antialiased">
-        <CursorFx />
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>

@@ -1,16 +1,23 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
-import { BadgeCheck, ShieldAlert } from "lucide-react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { AlertTriangle, BadgeCheck, Loader2, ShieldAlert, SearchX } from "lucide-react";
 import { CERTIFICATES } from "@/content/site";
 import { useCollection } from "@/lib/data/hooks";
+import { maskRoll } from "@/lib/format";
 import type { Certificate } from "@/lib/types";
 
 type Result =
   | { status: "idle" }
-  | { status: "ok"; record: Certificate }
+  | { status: "loading"; code: string }
+  | { status: "valid"; record: Certificate }
   | { status: "revoked"; record: Certificate }
-  | { status: "error"; code: string };
+  | { status: "not_found"; code: string }
+  | { status: "error"; message: string };
+
+const MAX_LOOKUPS_PER_WINDOW = 8;
+const WINDOW_MS = 60_000;
 
 const FALLBACK: Certificate[] = Object.entries(CERTIFICATES).map(
   ([code, value]) => ({
@@ -32,23 +39,65 @@ export function CertificateVerifier() {
   const { rows, loading } = useCollection<Certificate>("certificates");
   const [code, setCode] = useState("");
   const [result, setResult] = useState<Result>({ status: "idle" });
+  const lookupTimestamps = useRef<number[]>([]);
 
   const records = rows.length ? rows : FALLBACK;
   const samples = useMemo(() => records.slice(0, 2).map((row) => row.code), [records]);
 
   function check(raw: string) {
     const key = raw.trim().toUpperCase();
-    if (!key) return;
-    const record = records.find((row) => row.code.toUpperCase() === key);
-    setCode(key);
-    if (!record) {
-      setResult({ status: "error", code: key });
+    if (!key) {
+      setResult({
+        status: "error",
+        message: "Please enter a certificate code before verifying.",
+      });
       return;
     }
-    setResult({
-      status: record.status === "revoked" ? "revoked" : "ok",
-      record,
-    });
+
+    // Basic format guard
+    if (!/^[A-Z0-9-]{4,32}$/.test(key)) {
+      setResult({
+        status: "error",
+        message: "Invalid code format. Expected letters, numbers, and hyphens (e.g. NAM-2026-GS09).",
+      });
+      return;
+    }
+
+    // Client-side rate limiting window (server-side rate limit recommended in production API)
+    const now = Date.now();
+    lookupTimestamps.current = lookupTimestamps.current.filter(
+      (ts) => now - ts < WINDOW_MS,
+    );
+    if (lookupTimestamps.current.length >= MAX_LOOKUPS_PER_WINDOW) {
+      setResult({
+        status: "error",
+        message: `Too many lookups (${MAX_LOOKUPS_PER_WINDOW} per minute). Please wait a moment and try again.`,
+      });
+      return;
+    }
+    lookupTimestamps.current.push(now);
+
+    setCode(key);
+    setResult({ status: "loading", code: key });
+
+    window.setTimeout(() => {
+      try {
+        const record = records.find((row) => row.code.toUpperCase() === key);
+        if (!record) {
+          setResult({ status: "not_found", code: key });
+          return;
+        }
+        setResult({
+          status: record.status === "revoked" ? "revoked" : "valid",
+          record,
+        });
+      } catch {
+        setResult({
+          status: "error",
+          message: "Unable to read the certificate register right now. Please try again shortly.",
+        });
+      }
+    }, 280);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -60,89 +109,118 @@ export function CertificateVerifier() {
     <section
       id="verify"
       aria-labelledby="verify-title"
-      className="scroll-mt-32 rounded-3xl border-2 border-forest-base bg-white p-6 shadow-tactile"
+      className="card-light scroll-mt-24"
     >
-      <h2 id="verify-title" className="text-lg font-bold text-forest-dark">
-        Instant certificate authenticator
+      <h2 id="verify-title" className="font-display text-2xl font-semibold text-espresso">
+        Certificate lookup
       </h2>
-      <p className="mb-4 mt-0.5 font-mono text-xs text-gray-500">
+      <p className="mt-1 text-sm text-espresso-muted">
         {loading && !rows.length
-          ? "Loading the council register…"
-          : "Validate credentials issued by the Namdapha council"}
+          ? "Syncing with the council register…"
+          : "Enter a certificate ID to check whether it is valid, revoked, or not found."}
       </p>
 
-      <form onSubmit={handleSubmit} className="flex gap-2">
-        <label htmlFor="cert-input" className="sr-only">
-          Certificate ID
-        </label>
-        <input
-          id="cert-input"
-          type="text"
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-          placeholder="e.g. NAM-2026-GS09"
-          autoComplete="off"
-          spellCheck={false}
-          className="field flex-1"
-        />
+      <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex-1">
+          <label htmlFor="cert-input" className="field-label">
+            Certificate code
+          </label>
+          <input
+            id="cert-input"
+            type="text"
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            placeholder="e.g. NAM-2026-GS09"
+            autoComplete="off"
+            spellCheck={false}
+            className="field font-mono uppercase"
+          />
+        </div>
         <button
           type="submit"
-          className="btn shrink-0 border-forest-dark bg-forest-base px-4 py-2 text-xs text-sand-50 shadow-tactile-sm hover:bg-forest-900"
+          disabled={result.status === "loading"}
+          className="btn btn-primary-light shrink-0"
         >
-          Verify
+          {result.status === "loading" ? (
+            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+          ) : null}
+          Verify code
         </button>
       </form>
 
-      <div aria-live="polite" className="mt-3">
-        {result.status === "ok" ? (
-          <div className="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-3 font-mono text-[11px] leading-relaxed text-emerald-900">
-            <p className="mb-1 flex items-center gap-1.5 font-bold">
-              <BadgeCheck size={14} aria-hidden="true" />
-              Verified record found
+      <div aria-live="polite" className="mt-5">
+        {result.status === "loading" ? (
+          <div className="flex items-center gap-2.5 rounded-[12px] border border-border-light bg-ivory p-4 text-sm text-espresso">
+            <Loader2 size={18} className="animate-spin text-oxblood" aria-hidden="true" />
+            <span>Checking register for <strong className="font-mono">{result.code}</strong>…</span>
+          </div>
+        ) : null}
+
+        {result.status === "valid" ? (
+          <div className="rounded-[12px] border border-emerald-700/35 bg-emerald-50 p-5 text-sm leading-relaxed text-emerald-950">
+            <p className="mb-2 flex items-center gap-2 font-semibold text-emerald-900">
+              <BadgeCheck size={18} aria-hidden="true" />
+              Valid certificate found
             </p>
-            <p>Student: {result.record.studentName}</p>
-            <p>Roll: {result.record.roll}</p>
-            <p>Award: {result.record.eventTitle}</p>
-            <p>Issued: {result.record.issuedAt}</p>
-            <a
+            <dl className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <div><dt className="inline font-semibold">Recipient: </dt><dd className="inline">{result.record.studentName}</dd></div>
+              <div><dt className="inline font-semibold">Roll (masked): </dt><dd className="inline font-mono">{maskRoll(result.record.roll)}</dd></div>
+              <div><dt className="inline font-semibold">Award: </dt><dd className="inline">{result.record.eventTitle}</dd></div>
+              <div><dt className="inline font-semibold">Issued: </dt><dd className="inline">{result.record.issuedAt}</dd></div>
+            </dl>
+            <Link
               href={`/verify/${result.record.code}`}
-              className="mt-1.5 inline-block font-bold underline decoration-dotted underline-offset-4"
+              className="mt-3 inline-block font-semibold text-emerald-900 underline underline-offset-4"
             >
-              Open the full certificate →
-            </a>
+              Open full certificate view →
+            </Link>
           </div>
         ) : null}
 
         {result.status === "revoked" ? (
-          <div className="rounded-xl border-2 border-red-300 bg-red-50 p-3 font-mono text-[11px] leading-relaxed text-red-800">
-            <p className="mb-1 flex items-center gap-1.5 font-bold">
-              <ShieldAlert size={14} aria-hidden="true" />
+          <div className="rounded-[12px] border border-oxblood/45 bg-oxblood-50 p-5 text-sm leading-relaxed text-oxblood-900">
+            <p className="mb-1.5 flex items-center gap-2 font-semibold text-oxblood-700">
+              <ShieldAlert size={18} aria-hidden="true" />
               Certificate revoked
             </p>
             <p>
-              {result.record.code} was issued to {result.record.studentName} but
-              is no longer a valid credential. Contact the house council.
+              Code <strong className="font-mono">{result.record.code}</strong> was
+              issued to {result.record.studentName} but has been revoked and is no
+              longer valid. Contact the house council for clarification.
+            </p>
+          </div>
+        ) : null}
+
+        {result.status === "not_found" ? (
+          <div className="rounded-[12px] border border-gold-700/45 bg-gold-50 p-5 text-sm leading-relaxed text-espresso">
+            <p className="mb-1.5 flex items-center gap-2 font-semibold text-oxblood-700">
+              <SearchX size={18} aria-hidden="true" />
+              Certificate not found
+            </p>
+            <p>
+              No record matches <strong className="font-mono">{result.code}</strong>.
+              Double-check the format (<span className="font-mono">NAM-YYYY-XX00</span>).
             </p>
           </div>
         ) : null}
 
         {result.status === "error" ? (
-          <div className="rounded-xl border-2 border-red-300 bg-red-50 p-3 font-mono text-[11px] leading-relaxed text-red-800">
-            <p className="mb-1 flex items-center gap-1.5 font-bold">
-              <ShieldAlert size={14} aria-hidden="true" />
-              Certificate not found
+          <div
+            role="alert"
+            className="rounded-[12px] border border-oxblood bg-oxblood-50 p-5 text-sm leading-relaxed text-oxblood-900"
+          >
+            <p className="mb-1.5 flex items-center gap-2 font-semibold text-oxblood-700">
+              <AlertTriangle size={18} aria-hidden="true" />
+              Lookup error
             </p>
-            <p>
-              No record matching &ldquo;{result.code}&rdquo;. Check the format:
-              NAM-YYYY-XX00.
-            </p>
+            <p>{result.message}</p>
           </div>
         ) : null}
       </div>
 
-      <div className="mt-4 border-t border-gray-100 pt-3">
-        <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-gray-500">
-          Try a sample record
+      <div className="mt-5 border-t border-border-light pt-4">
+        <p className="mb-2 text-sm font-medium text-espresso-muted">
+          Try a sample code (rate-limited to {MAX_LOOKUPS_PER_WINDOW} checks / min):
         </p>
         <div className="flex flex-wrap gap-2">
           {samples.map((sample) => (
@@ -150,16 +228,13 @@ export function CertificateVerifier() {
               key={sample}
               type="button"
               onClick={() => check(sample)}
-              className="rounded-md border border-forest-base/30 bg-sand-100 px-2 py-1 font-mono text-[10px] font-semibold text-forest-800 transition-colors hover:bg-sand-200"
+              className="chip-hit"
             >
-              {sample}
+              <span className="chip-pill bg-ivory font-mono text-xs text-espresso hover:bg-ivory-deep">
+                {sample}
+              </span>
             </button>
           ))}
-          {!samples.length ? (
-            <span className="font-mono text-[10px] text-gray-500">
-              No sample codes available.
-            </span>
-          ) : null}
         </div>
       </div>
     </section>

@@ -13,14 +13,13 @@ type RsvpButtonProps = {
   className?: string;
 };
 
-const DEFAULT_CLASS =
-  "btn btn-ember px-6 py-3 text-xs uppercase tracking-[0.07em] sm:text-sm";
+const DEFAULT_CLASS = "btn btn-primary-dark";
 
 export function RsvpButton({
   event,
   date,
-  description = "Official activity points will be credited to your roll record.",
-  label = "Register / RSVP now",
+  description = "Preview flow only — live RSVP submission is coming soon.",
+  label = "RSVP (Sample)",
   className = DEFAULT_CLASS,
 }: RsvpButtonProps) {
   const [open, setOpen] = useState(false);
@@ -34,8 +33,9 @@ export function RsvpButton({
 
     setOpen(false);
     toast({
-      title: name ? `Seat held for ${name}` : "Seat held",
-      description: `${event} • ${date}. A confirmation slip would be emailed to your IITM address.`,
+      title: name ? `Sample preview saved for ${name}` : "Sample preview",
+      description: `${event} · ${date}. Live RSVP registration is coming soon — no data was sent.`,
+      tone: "info",
     });
   }
 
@@ -52,7 +52,12 @@ export function RsvpButton({
         title={event}
         description={description}
       >
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <p className="rounded-[8px] border border-border-light bg-ivory p-3 text-sm text-espresso">
+            <strong>Coming soon:</strong> Live RSVP registration and email
+            confirmations are not yet connected. Submitting below only previews
+            the confirmation message locally.
+          </p>
           <div>
             <label htmlFor={`${uid}-name`} className="field-label">
               Full name
@@ -63,19 +68,18 @@ export function RsvpButton({
               type="text"
               required
               autoComplete="name"
-              placeholder="e.g. Shivesh Satyam"
+              placeholder="e.g. Aarav Sharma"
               className="field"
             />
           </div>
           <div>
             <label htmlFor={`${uid}-roll`} className="field-label">
-              IITM BS student roll number
+              Roll number (optional preview)
             </label>
             <input
               id={`${uid}-roll`}
               name="roll"
               type="text"
-              required
               pattern="^[0-9]{2}[a-zA-Z][0-9]{6,8}$"
               title="Use your roll number, for example 23f2001928"
               placeholder="e.g. 23f2001928"
@@ -83,29 +87,9 @@ export function RsvpButton({
               className="field uppercase"
             />
           </div>
-          <div>
-            <label htmlFor={`${uid}-email`} className="field-label">
-              Student email
-            </label>
-            <input
-              id={`${uid}-email`}
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              placeholder="23f2...@study.iitm.ac.in"
-              className="field"
-            />
-          </div>
-          <button
-            type="submit"
-            className="btn mt-2 w-full border-forest-dark bg-forest-base px-4 py-3 text-xs text-sand-50 shadow-tactile-sm hover:bg-forest-900"
-          >
-            Confirm registration &amp; verify ID
+          <button type="submit" className="btn btn-primary-light w-full">
+            Preview confirmation (Coming soon)
           </button>
-          <p className="text-center font-mono text-[10px] leading-relaxed text-gray-500">
-            Sample flow — nothing leaves this page.
-          </p>
         </form>
       </Dialog>
     </>

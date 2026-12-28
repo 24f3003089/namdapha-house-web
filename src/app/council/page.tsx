@@ -1,51 +1,59 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { CouncilRoster } from "@/components/council/CouncilRoster";
-import { EmberCanvas } from "@/components/fx/EmberCanvas";
-import { HOUSE } from "@/content/site";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Council",
+  title: "Council & Legacy",
   description:
-    "Meet the elected House Council, past archives, and regional chapter coordinators guiding Namdapha House across the IIT Madras BS Degree Programme.",
+    "Elected Namdapha House council terms, house timeline, and regional chapter coordinators across India.",
+  alternates: { canonical: "/council" },
+  openGraph: {
+    title: "Council & Legacy | Namdapha House",
+    description:
+      "Elected Namdapha House council terms, house timeline, and regional chapter coordinators.",
+    url: `${SITE_URL}/council`,
+    images: [{ url: "/images/namdapha-forest.webp", alt: "Namdapha National Park" }],
+  },
+  robots: { index: false, follow: false },
 };
 
 export default function CouncilPage() {
   return (
     <div className="min-h-screen bg-charcoal text-ivory">
-      {/* Dark Atmospheric Header */}
-      <section className="relative isolate overflow-hidden border-b border-oxblood/80 py-16 sm:py-20">
+      <section className="relative isolate overflow-hidden border-b border-border-dark py-16 sm:py-20">
         <Image
-          src="/images/namdapha-legacy.png"
-          alt="Ancient moss-covered stone archway bathed in warm golden light overlooking misty hills"
+          src="/images/namdapha-forest.webp"
+          alt="Namdapha National Park ridges and forest canopy"
           fill
           priority
           sizes="100vw"
-          className="object-cover object-center brightness-[0.42] contrast-[1.08]"
+          className="photo-grade-hero object-cover object-center opacity-45"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/55 to-charcoal/80"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(24,15,13,0.96) 0%, rgba(24,15,13,0.74) 55%, rgba(24,15,13,0.55) 100%)",
+          }}
         />
-        <EmberCanvas count={22} className="absolute inset-0 h-full w-full" />
-
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-saffron">
-            <span className="h-px w-8 bg-ember" aria-hidden="true" />
-            Expedition Roster · Governance
+          <p className="inline-flex items-center gap-3 font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-300">
+            <span className="h-[2px] w-8 bg-gold-300" aria-hidden="true" />
+            Governance &amp; legacy
           </p>
-          <h1 className="text-gold-emboss mt-3 font-display text-4xl font-bold uppercase tracking-[0.08em] sm:text-5xl lg:text-6xl">
-            House Council
+          <h1 className="mt-4 font-display text-[clamp(2.5rem,5.5vw,4rem)] font-medium leading-[1.05] text-saffron">
+            Council
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-ivory/80 sm:text-lg">
-            The elected stewards leading {HOUSE.name} — coordinating governance,
-            operations, WebOps, athletics, culturals, and regional chapters across
-            India.
+          <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-ivory/90">
+            Elected student officers, term archives from 2024 to 2026, house
+            milestones, and regional chapter coordinators.
           </p>
         </div>
       </section>
 
-      <section className="texture-dark-topo mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
         <CouncilRoster />
       </section>
     </div>

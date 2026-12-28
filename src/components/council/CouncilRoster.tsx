@@ -1,26 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { BadgeCheck, Mail, MapPin } from "lucide-react";
-
-function LinkedInIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path d="M19 3A2 2 0 0 1 21 5v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-    </svg>
-  );
-}
 import { COUNCIL, REGIONS } from "@/content/site";
 import { useCollection } from "@/lib/data/hooks";
-import { initials } from "@/lib/format";
+import { initials, maskRoll } from "@/lib/format";
 import type { CouncilMember, CouncilYear } from "@/lib/types";
-import { Reveal } from "@/components/ui/Reveal";
 
 type RosterMember = {
   id: string;
@@ -31,21 +16,43 @@ type RosterMember = {
   roll: string;
   quote: string;
   photoUrl?: string;
-  email: string;
-  linkedin: string;
+  linkedinUrl?: string;
 };
 
 const FALLBACK_YEARS: CouncilYear[] = [
   { id: "2026", label: "2026–27 Term", year: 2026, current: true, note: "Current elected council", order: 1 },
   { id: "2025", label: "2025–26 Archive", year: 2025, current: false, note: "Past leadership", order: 2 },
-  { id: "2024", label: "Founders '24", year: 2024, current: false, note: "Inaugural team", order: 3 },
+  { id: "2024", label: "Founders '24", year: 2024, current: false, note: "Founding team", order: 3 },
 ];
+
+const TIMELINE = [
+  {
+    year: "2021",
+    title: "House chartered",
+    body: "Namdapha is established as one of the twelve IITM BS houses, taking its name from the rainforest in Changlang, Arunachal Pradesh.",
+  },
+  {
+    year: "2022",
+    title: "First Paradox contingent",
+    body: "The house sends its first contingent to the IIT Madras campus festival for cultural, sports, and technical competitions.",
+  },
+  {
+    year: "2024",
+    title: "Regional chapters launch",
+    body: "City-level chapters begin meeting around exam centres across India for study sessions and community meetups.",
+  },
+  {
+    year: "2026",
+    title: "Current council",
+    body: "Elected students coordinate governance, WebOps, sports, culturals, and the eleven student-run communities.",
+  },
+] as const;
 
 export function CouncilRoster() {
   const { rows: yearRows } = useCollection<CouncilYear>("councilYears");
   const { rows: memberRows } = useCollection<CouncilMember>("councilMembers");
   const [selectedYear, setSelectedYear] = useState<string | null>(null);
-  const [activeTag, setActiveTag] = useState("All");
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const years = useMemo(() => {
     if (!yearRows.length) return FALLBACK_YEARS;
@@ -53,6 +60,7 @@ export function CouncilRoster() {
   }, [yearRows]);
 
   const currentYear = selectedYear ?? years[0]?.id ?? "2026";
+  const currentYearIndex = Math.max(0, years.findIndex((y) => y.id === currentYear));
 
   const members: RosterMember[] = useMemo(() => {
     if (!memberRows.length) {
@@ -65,8 +73,7 @@ export function CouncilRoster() {
         tag: m.tag,
         roll: m.roll,
         quote: m.quote,
-        email: `${m.roll}@ds.study.iitm.ac.in`,
-        linkedin: "https://www.linkedin.com/company/namdapha-iitm/",
+        linkedinUrl: "",
       }));
     }
 
@@ -82,195 +89,224 @@ export function CouncilRoster() {
         roll: m.roll,
         quote: m.quote,
         photoUrl: m.photoUrl || undefined,
-        email: `${m.roll || "council"}@ds.study.iitm.ac.in`,
-        linkedin: "https://www.linkedin.com/company/namdapha-iitm/",
+        linkedinUrl: "",
       }));
   }, [memberRows, currentYear]);
 
-  const tags = useMemo(() => {
-    const list = Array.from(new Set(members.map((m) => m.tag)));
-    return ["All", ...list];
-  }, [members]);
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, idx: number) {
+    let nextIdx = idx;
+    if (event.key === "ArrowRight") nextIdx = (idx + 1) % years.length;
+    else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + years.length) % years.length;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = years.length - 1;
+    else return;
 
-  const filtered =
-    activeTag === "All"
-      ? members
-      : members.filter((m) => m.tag === activeTag);
+    event.preventDefault();
+    const target = years[nextIdx];
+    if (target) {
+      setSelectedYear(target.id);
+      tabRefs.current[nextIdx]?.focus();
+    }
+  }
 
   return (
     <div className="space-y-16">
-      {/* Term + Filter Controls */}
-      <div className="flex flex-col justify-between gap-5 border-b border-oxblood/60 pb-6 md:flex-row md:items-end">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Council term">
-          {years.map((yr) => {
+      {/* Privacy & Consent Notice */}
+      <p className="rounded-[12px] border border-border-dark bg-espresso p-4 text-sm leading-relaxed text-muted-dark">
+        <strong className="text-ivory">Privacy note:</strong> Sample names and
+        records are placeholders pending individual consent. Public roll numbers
+        are masked, and personal email addresses are withheld in favour of
+        official house contact desks.
+      </p>
+
+      {/* Accessible Term Tabs */}
+      <div>
+        <div
+          role="tablist"
+          aria-label="Council terms"
+          className="mb-8 flex flex-wrap gap-2 border-b border-border-dark pb-4"
+        >
+          {years.map((yr, idx) => {
             const active = yr.id === currentYear;
             return (
               <button
                 key={yr.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setSelectedYear(yr.id);
-                  setActiveTag("All");
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
                 }}
-                className={`rounded-full border px-4 py-2 font-mono text-xs font-semibold uppercase tracking-[0.1em] transition-all ${
-                  active
-                    ? "border-saffron bg-gradient-to-r from-ember to-saffron text-charcoal shadow-[0_8px_20px_-6px_rgba(255,105,41,0.55)]"
-                    : "border-oxblood bg-charcoal-soft text-ivory/75 hover:border-saffron/55 hover:text-ivory"
-                }`}
+                type="button"
+                role="tab"
+                id={`tab-year-${yr.id}`}
+                aria-selected={active}
+                aria-controls={`panel-year-${yr.id}`}
+                tabIndex={active ? 0 : -1}
+                onClick={() => setSelectedYear(yr.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                className="chip-hit"
               >
-                {yr.label}
+                <span
+                  className={`chip-pill ${
+                    active
+                      ? "border-saffron bg-saffron text-charcoal"
+                      : "bg-espresso text-ivory hover:border-saffron"
+                  }`}
+                >
+                  {yr.label}
+                </span>
               </button>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by role category">
-          {tags.map((t) => {
-            const active = t === activeTag;
-            return (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setActiveTag(t)}
-                className={`rounded-full border px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.12em] transition-colors ${
-                  active
-                    ? "border-saffron/60 bg-oxblood/50 text-saffron"
-                    : "border-oxblood/40 bg-charcoal/60 text-ivory/60 hover:border-oxblood hover:text-ivory"
-                }`}
-              >
-                {t}
-              </button>
-            );
-          })}
+        <div
+          role="tabpanel"
+          id={`panel-year-${currentYear}`}
+          aria-labelledby={`tab-year-${years[currentYearIndex]?.id ?? currentYear}`}
+          tabIndex={0}
+        >
+          {members.length ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {members.map((member) => (
+                <article
+                  key={member.id}
+                  className="card-dark card-dark-hover flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="mb-4 flex items-center justify-between gap-2">
+                      <span className="tag border border-border-dark bg-charcoal text-gold-300">
+                        {member.tag}
+                      </span>
+                      <span className="font-mono text-xs text-muted-dark">
+                        {maskRoll(member.roll)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full border border-border-control bg-charcoal">
+                        {member.photoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={member.photoUrl}
+                            alt={member.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="font-display text-lg font-semibold text-saffron">
+                            {member.initials}
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="truncate font-display text-[22px] font-medium text-ivory">
+                          {member.name}
+                        </h2>
+                        <p className="text-sm font-medium text-gold-300">
+                          {member.role}
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="mt-4 font-display text-[15px] italic leading-relaxed text-muted-dark">
+                      &ldquo;{member.quote}&rdquo;
+                    </p>
+                  </div>
+
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border-dark pt-4 text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-muted-dark">
+                      <BadgeCheck size={14} className="text-saffron" aria-hidden="true" />
+                      Council record
+                    </span>
+
+                    <div className="flex items-center gap-2">
+                      {member.linkedinUrl ? (
+                        <a
+                          href={member.linkedinUrl}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="rounded-[4px] border border-border-control px-2.5 py-1 font-semibold text-ivory hover:border-saffron hover:text-saffron"
+                        >
+                          LinkedIn
+                        </a>
+                      ) : (
+                        <span
+                          className="tag border border-border-dark bg-charcoal text-muted-dark"
+                          title="Individual LinkedIn profile coming soon"
+                        >
+                          LinkedIn: Coming soon
+                        </span>
+                      )}
+                      <a
+                        href="mailto:secretary@namdapha.iitmbs.org"
+                        aria-label={`Contact house desk regarding ${member.name}`}
+                        className="grid h-8 w-8 place-items-center rounded-[8px] border border-border-control text-ivory hover:border-saffron hover:text-saffron"
+                      >
+                        <Mail size={14} aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="card-dark text-center text-sm text-muted-dark">
+              This term archive is being compiled.
+            </p>
+          )}
         </div>
       </div>
 
-      {/* Expedition Roster Member Grid */}
-      {filtered.length ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((member, idx) => (
-            <Reveal key={member.id} delay={idx * 60}>
-              <article className="glass-charcoal glass-charcoal-interactive group flex h-full flex-col justify-between rounded-3xl p-6">
-                <div>
-                  {/* Top Meta Row */}
-                  <div className="mb-5 flex items-center justify-between gap-2">
-                    <span className="rounded-full border border-saffron/35 bg-oxblood/40 px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-saffron-soft">
-                      {member.tag}
-                    </span>
-                    <span className="font-mono text-[11px] text-ivory/50">
-                      {member.roll}
-                    </span>
-                  </div>
-
-                  {/* Crisp Portrait / Monogram Framing */}
-                  <div className="flex items-center gap-4">
-                    <div className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-saffron/35 bg-gradient-to-br from-[#3d1712] via-[#281410] to-[#180f0d] shadow-[inset_0_1px_0_rgba(255,181,55,0.2)] transition-transform duration-300 group-hover:scale-105 group-hover:border-ember">
-                      {member.photoUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={member.photoUrl}
-                          alt={member.name}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <span className="font-display text-lg font-bold tracking-wider text-saffron">
-                          {member.initials}
-                        </span>
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="truncate font-display text-lg font-bold tracking-wide text-ivory transition-colors group-hover:text-saffron">
-                        {member.name}
-                      </h3>
-                      <p className="mt-0.5 font-mono text-[11.5px] font-medium text-ember">
-                        {member.role}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Quote */}
-                  <p className="mt-5 font-serif text-base italic leading-relaxed text-ivory/75">
-                    &ldquo;{member.quote}&rdquo;
-                  </p>
-                </div>
-
-                {/* Bottom Quick Actions */}
-                <div className="mt-6 flex items-center justify-between border-t border-oxblood/50 pt-4">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-ivory/55">
-                    <BadgeCheck size={13} className="text-saffron" aria-hidden="true" />
-                    Verified Officer
-                  </span>
-
-                  <div className="flex items-center gap-2">
-                    <a
-                      href={member.linkedin}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      aria-label={`${member.name} on LinkedIn`}
-                      className="grid h-8 w-8 place-items-center rounded-lg border border-oxblood/70 bg-charcoal-soft text-ivory/70 transition-colors hover:border-saffron hover:bg-oxblood/45 hover:text-saffron"
-                    >
-                      <LinkedInIcon size={14} />
-                    </a>
-                    <a
-                      href={`mailto:${member.email}`}
-                      aria-label={`Email ${member.name}`}
-                      className="grid h-8 w-8 place-items-center rounded-lg border border-oxblood/70 bg-charcoal-soft text-ivory/70 transition-colors hover:border-saffron hover:bg-oxblood/45 hover:text-saffron"
-                    >
-                      <Mail size={14} aria-hidden="true" />
-                    </a>
-                  </div>
-                </div>
-              </article>
-            </Reveal>
+      {/* Merged House Timeline (from /the-legacy) */}
+      <section aria-labelledby="council-timeline-title">
+        <h2
+          id="council-timeline-title"
+          className="mb-6 font-display text-[clamp(1.875rem,3.2vw,2.5rem)] font-medium text-ivory"
+        >
+          House timeline
+        </h2>
+        <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {TIMELINE.map((item) => (
+            <li key={item.year} className="card-dark">
+              <span className="tag bg-saffron text-charcoal">{item.year}</span>
+              <h3 className="mt-3 font-display text-[20px] font-medium text-ivory">
+                {item.title}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-dark">
+                {item.body}
+              </p>
+            </li>
           ))}
-        </div>
-      ) : (
-        <p className="rounded-2xl border border-dashed border-oxblood bg-charcoal-soft p-10 text-center font-mono text-xs text-ivory/60">
-          No council records found for this filter yet.
-        </p>
-      )}
+        </ol>
+      </section>
 
-      {/* Regional Chapter Leads */}
-      <section aria-labelledby="regional-chapters-title" className="pt-4">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-saffron">
-              <span className="h-px w-8 bg-ember" aria-hidden="true" />
-              Outposts Across India
-            </p>
-            <h2
-              id="regional-chapters-title"
-              className="mt-2 font-display text-2xl font-bold tracking-wide text-ivory sm:text-3xl"
-            >
-              Regional Chapter Coordinators
-            </h2>
-          </div>
-          <span className="rounded-full border border-oxblood bg-charcoal-soft px-3.5 py-1 font-mono text-[11px] text-saffron-soft">
-            {REGIONS.length} Active Zones
+      {/* Regional Chapter Coordinators (from /the-legacy) */}
+      <section id="regions" aria-labelledby="regions-title">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <h2
+            id="regions-title"
+            className="font-display text-[clamp(1.875rem,3.2vw,2.5rem)] font-medium text-ivory"
+          >
+            Regional chapters
+          </h2>
+          <span className="tag border border-border-dark bg-espresso text-gold-300">
+            {REGIONS.length} active zones
           </span>
         </div>
-
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5">
           {REGIONS.map((region) => (
-            <li
-              key={region.zone}
-              className="glass-charcoal glass-charcoal-interactive rounded-2xl p-4"
-            >
-              <div className="flex items-center gap-1.5 text-saffron">
+            <li key={region.zone} className="card-dark">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-saffron">
                 <MapPin size={13} aria-hidden="true" />
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider">
-                  Chapter
-                </span>
-              </div>
-              <p className="mt-2 text-sm font-bold text-ivory">{region.zone}</p>
-              <p className="mt-0.5 font-mono text-[11px] text-ivory/55">
+                Chapter
+              </p>
+              <p className="mt-2 text-[17px] font-semibold text-ivory">
+                {region.zone}
+              </p>
+              <p className="mt-1 text-sm text-muted-dark">
                 Lead: {region.lead}
               </p>
-              <span className="mt-2.5 inline-block rounded-full bg-oxblood/45 px-2.5 py-0.5 font-mono text-[10px] text-saffron-soft">
+              <p className="mt-2 font-mono text-xs text-gold-300">
                 {region.members} members
-              </span>
+              </p>
             </li>
           ))}
         </ul>

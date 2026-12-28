@@ -6,7 +6,7 @@ import { Breadcrumb } from "@/components/site/Breadcrumb";
 import { Crest } from "@/components/site/Crest";
 import { useDoc } from "@/lib/data/hooks";
 import { CERTIFICATES, HOUSE } from "@/content/site";
-import { formatDate } from "@/lib/format";
+import { formatDate, maskRoll } from "@/lib/format";
 import type { Certificate } from "@/lib/types";
 
 const STATIC: Record<string, Certificate> = Object.fromEntries(
@@ -143,8 +143,8 @@ export function CertificateView({ code }: { code: string }) {
             </h1>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-gray-600">
               Roll number{" "}
-              <span className="font-mono text-[0.85em] font-bold text-forest-800">
-                {record.roll}
+              <span className="font-mono text-[0.85em] font-bold text-espresso">
+                {maskRoll(record.roll)}
               </span>{" "}
               is recognised for
             </p>

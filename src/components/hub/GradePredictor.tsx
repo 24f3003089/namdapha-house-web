@@ -33,20 +33,28 @@ export function GradePredictor() {
     const b = clampScore(q2);
     const goal = Number(target);
 
+    // Formula A: 10% GAA + 20% Quiz 1 + 30% Quiz 2 + 40% Final
     const lockedA = 0.1 * g + 0.2 * a + 0.3 * b;
-    const lockedB = 0.1 * g + 0.2 * Math.max(a, b);
     const requiredA = (goal - lockedA) / 0.4;
+
+    // Formula B: 10% GAA + 20% Best Quiz + 70% Final
+    const lockedB = 0.1 * g + 0.2 * Math.max(a, b);
     const requiredB = (goal - lockedB) / 0.7;
-    const required = Math.min(requiredA, requiredB);
-    const locked = Math.max(lockedA, lockedB);
+
+    // Always pair locked marks and required end-term from the SAME winning formula
+    const bestFormula: "A" | "B" = requiredA <= requiredB ? "A" : "B";
+    const locked = bestFormula === "A" ? lockedA : lockedB;
+    const required = bestFormula === "A" ? requiredA : requiredB;
 
     return {
+      goal,
+      bestFormula,
       lockedA,
       lockedB,
       requiredA,
       requiredB,
-      required,
       locked,
+      required,
       secured: required <= 0,
       unreachable: required > 100,
     };
@@ -66,22 +74,23 @@ export function GradePredictor() {
     <section
       id="grade-predictor"
       aria-labelledby="predictor-title"
-      className="scroll-mt-24 rounded-3xl border border-[#d9c094] bg-[#fffaf0] p-6 text-espresso shadow-[0_12px_32px_-16px_rgba(37,22,17,0.18)] sm:p-8"
+      className="card-light scroll-mt-24"
     >
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2
+          <h3
             id="predictor-title"
-            className="text-2xl font-bold text-forest-dark"
+            className="font-display text-2xl font-semibold text-espresso"
           >
-            IITM BS course grade forecaster
-          </h2>
-          <p className="mt-0.5 font-mono text-xs text-gray-500">
-            Required end-term score from your locked-in marks
+            Course grade predictor
+          </h3>
+          <p className="mt-1 text-sm text-espresso-muted">
+            Required end-term score computed consistently from the better of
+            Formula A or Formula B.
           </p>
         </div>
-        <span className="rounded-md bg-forest-100 px-2.5 py-1 font-mono text-xs font-bold text-forest-800">
-          2026 grading rule
+        <span className="tag border border-oxblood-200 bg-oxblood-50 text-oxblood-700">
+          Using Formula {result.bestFormula}
         </span>
       </div>
 
@@ -150,96 +159,125 @@ export function GradePredictor() {
         </div>
       </div>
 
+      {/* Consistent Winning-Formula Summary */}
       <div
-        className="mb-5 rounded-2xl border border-forest-base/30 bg-sand-100 p-4"
+        className="mb-6 rounded-[12px] border border-border-light bg-ivory p-5"
         aria-live="polite"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] text-gray-600">
-              Marks locked before the end-term
+            <p className="text-sm font-medium text-espresso-muted">
+              Locked before final (Formula {result.bestFormula})
             </p>
-            <p className="font-mono text-2xl font-bold text-forest-dark">
+            <p className="mt-1 font-display text-3xl font-semibold text-espresso">
               {result.locked.toFixed(1)}{" "}
-              <span className="text-sm font-medium text-gray-600">/ 100</span>
+              <span className="font-sans text-base font-normal text-espresso-muted">
+                / 100
+              </span>
             </p>
           </div>
-          <div className="text-right">
-            <p className="font-mono text-[11px] text-gray-600">
-              Needed in the final for {targetLabel}
+          <div className="sm:text-right">
+            <p className="text-sm font-medium text-espresso-muted">
+              Needed in end-term for {targetLabel} (Formula {result.bestFormula})
             </p>
             {result.secured ? (
-              <p className="inline-flex items-center gap-1.5 font-mono text-2xl font-bold text-emerald-700">
-                <Sparkles size={18} aria-hidden="true" />
+              <p className="mt-1 inline-flex items-center gap-1.5 font-display text-3xl font-semibold text-espresso">
+                <Sparkles size={20} className="text-gold-700" aria-hidden="true" />
                 Secured
               </p>
             ) : result.unreachable ? (
-              <p className="font-mono text-2xl font-bold text-red-700">
-                Not reachable
+              <p className="mt-1 font-display text-3xl font-semibold text-oxblood-700">
+                Not reachable ({Math.ceil(result.required)} / 100)
               </p>
             ) : (
-              <p className="font-mono text-2xl font-bold text-emerald-700">
+              <p className="mt-1 font-display text-3xl font-semibold text-oxblood-700">
                 {Math.ceil(result.required)}{" "}
-                <span className="text-sm font-medium text-gray-600">/ 100</span>
+                <span className="font-sans text-base font-normal text-espresso-muted">
+                  / 100
+                </span>
               </p>
             )}
           </div>
         </div>
 
         <div
-          className="mt-3 h-2 overflow-hidden rounded-full border border-forest-base/20 bg-white"
+          className="mt-4 h-2.5 overflow-hidden rounded-full border border-border-light bg-ivory-soft"
           role="progressbar"
           aria-valuenow={Math.min(
             100,
-            Math.round((result.locked / Number(target)) * 100),
+            Math.round((result.locked / result.goal) * 100),
           )}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Share of the target already locked in"
+          aria-label={`Locked marks under Formula ${result.bestFormula} toward ${targetLabel}`}
         >
           <div
-            className={`h-full rounded-full ${
-              result.secured ? "bg-emerald-500" : "bg-forest-base"
-            }`}
+            className="h-full rounded-full bg-ember transition-[width] duration-200"
             style={{
               width: `${Math.min(
                 100,
-                Math.max(0, (result.locked / Number(target)) * 100),
+                Math.max(0, (result.locked / result.goal) * 100),
               )}%`,
             }}
           />
         </div>
       </div>
 
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-gray-200 bg-sand-50 p-3 font-mono text-[11px] leading-relaxed text-gray-600">
-          <p className="font-bold text-forest-dark">Formula A</p>
-          <p>10% GAA + 20% Quiz 1 + 30% Quiz 2 + 40% final</p>
-          <p className="mt-1">
-            Needs{" "}
-            <span className="font-bold text-forest-dark">
+      {/* Both Formulas Shown Independently */}
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div
+          className={`rounded-[12px] border p-4 text-sm leading-relaxed ${
+            result.bestFormula === "A"
+              ? "border-oxblood bg-oxblood-50"
+              : "border-border-light bg-ivory-soft"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-semibold text-espresso">Formula A</p>
+            {result.bestFormula === "A" ? (
+              <span className="tag bg-oxblood text-ivory">Best path</span>
+            ) : null}
+          </div>
+          <p className="mt-1 text-espresso-muted">
+            10% GAA + 20% Quiz 1 + 30% Quiz 2 + 40% final
+          </p>
+          <p className="mt-2 font-mono text-xs text-espresso">
+            Locked: <strong>{result.lockedA.toFixed(1)}</strong> · Needs final:{" "}
+            <strong>
               {result.requiredA <= 0
-                ? "0"
+                ? "0 (secured)"
                 : result.requiredA > 100
-                  ? "over 100"
+                  ? `${Math.ceil(result.requiredA)} (over 100)`
                   : Math.ceil(result.requiredA)}
-            </span>{" "}
-            in the final.
+            </strong>
           </p>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-sand-50 p-3 font-mono text-[11px] leading-relaxed text-gray-600">
-          <p className="font-bold text-forest-dark">Formula B</p>
-          <p>10% GAA + 20% best quiz + 70% final</p>
-          <p className="mt-1">
-            Needs{" "}
-            <span className="font-bold text-forest-dark">
+
+        <div
+          className={`rounded-[12px] border p-4 text-sm leading-relaxed ${
+            result.bestFormula === "B"
+              ? "border-oxblood bg-oxblood-50"
+              : "border-border-light bg-ivory-soft"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-semibold text-espresso">Formula B</p>
+            {result.bestFormula === "B" ? (
+              <span className="tag bg-oxblood text-ivory">Best path</span>
+            ) : null}
+          </div>
+          <p className="mt-1 text-espresso-muted">
+            10% GAA + 20% best quiz + 70% final
+          </p>
+          <p className="mt-2 font-mono text-xs text-espresso">
+            Locked: <strong>{result.lockedB.toFixed(1)}</strong> · Needs final:{" "}
+            <strong>
               {result.requiredB <= 0
-                ? "0"
+                ? "0 (secured)"
                 : result.requiredB > 100
-                  ? "over 100"
+                  ? `${Math.ceil(result.requiredB)} (over 100)`
                   : Math.ceil(result.requiredB)}
-            </span>{" "}
-            in the final.
+            </strong>
           </p>
         </div>
       </div>
@@ -248,14 +286,14 @@ export function GradePredictor() {
         <button
           type="button"
           onClick={reset}
-          className="btn border-forest-base bg-sand-100 px-4 py-2.5 text-xs text-forest-dark hover:bg-sand-200"
+          className="btn btn-secondary-light"
         >
-          <RotateCcw size={14} aria-hidden="true" />
+          <RotateCcw size={15} aria-hidden="true" />
           Reset sample scores
         </button>
-        <p className="inline-flex items-center gap-1.5 font-mono text-[10px] text-gray-500">
-          <Calculator size={12} aria-hidden="true" />
-          Verify against your course grading sheet.
+        <p className="inline-flex items-center gap-1.5 text-sm text-espresso-muted">
+          <Calculator size={15} aria-hidden="true" />
+          Always confirm against your official course grading document.
         </p>
       </div>
     </section>

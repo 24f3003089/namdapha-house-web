@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Compass, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Lock, RotateCcw } from "lucide-react";
 import {
-  BIODIVERSITY,
   DISCLOSURE,
   HOUSE,
   NAV_LINKS,
@@ -11,61 +10,46 @@ import {
   SOCIALS,
 } from "@/content/site";
 import { Crest } from "./Crest";
-import { FooterShader } from "./FooterShader";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { triggerReplayIntro } from "@/components/intro/CinematicPortal";
 
 export function SiteFooter() {
-  return (
-    <footer className="relative isolate overflow-hidden border-t border-oxblood/80 bg-charcoal pb-10 pt-14 text-ivory/85">
-      {/* Subtle warm ember shader glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 select-none"
-      >
-        <FooterShader className="h-full w-full opacity-35" />
-        <div className="absolute inset-0 bg-charcoal/58" />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 85% 70% at 50% 10%, rgba(102,31,25,0.22) 0%, rgba(24,15,13,0.78) 62%, #180f0d 100%)",
-          }}
-        />
-      </div>
+  const { profile } = useAuth();
+  const isStaff = Boolean(profile && profile.role !== "student");
+  const portalHref = isStaff ? "/admin" : profile ? "/account" : "/login";
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 grid grid-cols-1 gap-10 md:grid-cols-4">
+  return (
+    <footer className="border-t border-border-dark bg-charcoal pb-10 pt-14 text-ivory">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 grid grid-cols-1 gap-8 md:grid-cols-4">
           {/* Brand Column */}
-          <div className="space-y-3.5 md:col-span-1">
+          <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-xl border border-saffron/25 bg-charcoal-soft">
-                <Crest size={26} title="" />
-              </span>
+              <Crest size={40} title="" />
               <div>
-                <span className="block font-display text-lg font-bold tracking-[0.14em] text-ivory">
-                  NAMDAPHA
+                <span className="block font-display text-lg font-semibold text-ivory">
+                  Namdapha House
                 </span>
-                <span className="block font-display text-[9px] tracking-[0.42em] text-saffron">
-                  {HOUSE.subbrand}
+                <span className="block font-sans text-xs text-muted-dark">
+                  {HOUSE.programme}
                 </span>
               </div>
             </div>
-            <p className="max-w-xs text-xs leading-relaxed text-ivory/65">
-              {HOUSE.tagline} The student house of the {HOUSE.programme} —{" "}
-              {HOUSE.members} learners rooted across India.
+            <p className="max-w-xs text-sm leading-relaxed text-muted-dark">
+              {HOUSE.tagline} A student community spanning 32 states and 14
+              countries.
             </p>
-            <p className="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-saffron-soft/80">
-              <Compass size={12} aria-hidden="true" />
+            <p className="font-mono text-xs text-muted-dark">
               {HOUSE.coords} · {HOUSE.location}
             </p>
           </div>
 
           {/* Navigation */}
           <div>
-            <h2 className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-saffron">
-              Explore
+            <h2 className="mb-3 font-sans text-sm font-semibold text-saffron">
+              Navigation
             </h2>
-            <ul className="space-y-2 text-xs text-ivory/75">
+            <ul className="space-y-2 text-sm text-ivory/85">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>
                   <Link
@@ -78,46 +62,21 @@ export function SiteFooter() {
               ))}
               <li>
                 <Link
-                  href="/the-house"
-                  className="transition-colors hover:text-saffron"
-                >
-                  House Lore &amp; Pillars
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/verify"
                   className="transition-colors hover:text-saffron"
                 >
-                  Certificate Verifier
+                  Certificate verifier
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Biodiversity Lore */}
+          {/* Channels */}
           <div>
-            <h2 className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-saffron">
-              Guardians of Namdapha
+            <h2 className="mb-3 font-sans text-sm font-semibold text-saffron">
+              Official channels
             </h2>
-            <ul className="space-y-1.5 text-xs text-ivory/70">
-              {BIODIVERSITY.map((species) => (
-                <li key={species.name} className="flex items-center justify-between gap-2">
-                  <span>{species.name}</span>
-                  <span className="font-mono text-[10px] text-ivory/40">
-                    {species.tag}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Connect & Replay */}
-          <div>
-            <h2 className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-saffron">
-              Connect
-            </h2>
-            <ul className="space-y-2 text-xs text-ivory/75">
+            <ul className="space-y-2 text-sm text-ivory/85">
               {SOCIALS.map((social) => (
                 <li key={social.label}>
                   <a
@@ -127,7 +86,7 @@ export function SiteFooter() {
                     className="inline-flex items-center gap-1.5 transition-colors hover:text-saffron"
                   >
                     {social.label}
-                    <ArrowUpRight size={12} aria-hidden="true" />
+                    <ArrowUpRight size={13} aria-hidden="true" />
                   </a>
                 </li>
               ))}
@@ -138,36 +97,96 @@ export function SiteFooter() {
                   rel="noreferrer noopener"
                   className="inline-flex items-center gap-1.5 transition-colors hover:text-saffron"
                 >
-                  Official Portal
-                  <ArrowUpRight size={12} aria-hidden="true" />
+                  Official house site
+                  <ArrowUpRight size={13} aria-hidden="true" />
                 </a>
               </li>
             </ul>
+          </div>
 
-            <button
-              type="button"
-              onClick={triggerReplayIntro}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-oxblood bg-charcoal-soft/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ivory/80 transition-colors hover:border-saffron/60 hover:text-saffron"
-            >
-              <RotateCcw size={11} aria-hidden="true" />
-              Replay intro portal
-            </button>
+          {/* House Portal (moved from header per audit) & Credits */}
+          <div>
+            <h2 className="mb-3 font-sans text-sm font-semibold text-saffron">
+              Staff &amp; tools
+            </h2>
+            <ul className="space-y-2 text-sm text-ivory/85">
+              <li>
+                <Link
+                  href={portalHref}
+                  className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-saffron"
+                >
+                  <Lock size={13} aria-hidden="true" />
+                  House Portal (Protected)
+                </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={triggerReplayIntro}
+                  className="inline-flex items-center gap-1.5 text-sm text-muted-dark transition-colors hover:text-saffron"
+                >
+                  <RotateCcw size={13} aria-hidden="true" />
+                  Replay opening portal
+                </button>
+              </li>
+            </ul>
+
+            <details className="mt-4 rounded-[8px] border border-border-dark bg-espresso px-3 py-2 text-xs text-muted-dark">
+              <summary className="cursor-pointer font-semibold text-saffron">
+                Photography credits
+              </summary>
+              <p className="mt-2 leading-relaxed">
+                Rohit Naniwadekar · Wikimedia Commons:{" "}
+                <a
+                  href="https://commons.wikimedia.org/wiki/File:Landscape_Namdapha_Forest_IMG_2591_19.jpg"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="underline hover:text-ivory"
+                >
+                  Forest
+                </a>{" "}
+                ·{" "}
+                <a
+                  href="https://commons.wikimedia.org/wiki/File:Namdapha_River.jpg"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="underline hover:text-ivory"
+                >
+                  River
+                </a>{" "}
+                ·{" "}
+                <a
+                  href="https://commons.wikimedia.org/wiki/File:Forest_snow_Namdapha_IMG_3373_03.jpg"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="underline hover:text-ivory"
+                >
+                  Near Deban
+                </a>
+                . Displayed cropped under{" "}
+                <a
+                  href="https://creativecommons.org/licenses/by-sa/4.0/"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="underline hover:text-ivory"
+                >
+                  CC BY-SA 4.0
+                </a>
+                .
+              </p>
+            </details>
           </div>
         </div>
 
-        <p className="mb-6 max-w-3xl rounded-xl border border-oxblood/60 bg-charcoal-soft/75 p-3.5 font-mono text-[11px] leading-relaxed text-ivory/60">
+        <p className="mb-6 max-w-3xl rounded-[12px] border border-border-dark bg-espresso p-4 text-xs leading-relaxed text-muted-dark">
           {DISCLOSURE}
         </p>
 
-        <div className="flex flex-col items-start justify-between gap-3 border-t border-oxblood/50 pt-6 font-mono text-[11px] text-ivory/50 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-2 border-t border-border-dark pt-6 text-xs text-muted-dark sm:flex-row sm:items-center">
           <p>
             © 2026 {HOUSE.name} · {HOUSE.programme}.
           </p>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>Built by Namdapha WebOps</span>
-            <span aria-hidden="true">·</span>
-            <span className="text-saffron-soft/80">{HOUSE.tagline}</span>
-          </p>
+          <p>Built by Namdapha WebOps · {HOUSE.tagline}</p>
         </div>
       </div>
     </footer>

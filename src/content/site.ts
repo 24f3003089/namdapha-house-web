@@ -34,34 +34,53 @@ export const BIODIVERSITY = [
   {
     name: "Clouded Leopard",
     scientific: "Neofelis nebulosa",
-    note: "House emblem of agility, patience & composure under pressure.",
-    tag: "Apex Guardian",
+    note: "Native to Arunachal's dense hill forests; listed as Vulnerable on the IUCN Red List.",
+    tag: "House mascot",
   },
   {
     name: "White-bellied Heron",
     scientific: "Ardea insignis",
-    note: "Rare sentinel of the Noa-Dihing river — focus & quiet precision.",
-    tag: "River Sentinel",
+    note: "Critically Endangered heron observed along Namdapha's undisturbed river valleys.",
+    tag: "River species",
   },
   {
-    name: "Hoolock Gibbon",
+    name: "Western Hoolock Gibbon",
     scientific: "Hoolock hoolock",
-    note: "Canopy chorus at dawn — community voice & seamless collaboration.",
-    tag: "Canopy Caller",
+    note: "India's only ape species, known for its loud morning canopy duets in Namdapha.",
+    tag: "Canopy species",
   },
   {
-    name: "Brown Hornbill",
+    name: "Austen's Brown Hornbill",
     scientific: "Anorrhinus austeni",
-    note: "Cooperative flock breeders — lifting peers across every term.",
-    tag: "Flock Keeper",
+    note: "Near Threatened hornbill recorded in Namdapha's evergreen forests; breeds cooperatively.",
+    tag: "Forest species",
+  },
+] as const;
+
+export const HERO_SLIDES = [
+  {
+    src: "/images/namdapha-forest.webp",
+    alt: "Dense evergreen canopy and hills of Namdapha National Park, Arunachal Pradesh",
+    caption: "Namdapha forest, Arunachal Pradesh",
+  },
+  {
+    src: "/images/namdapha-river.webp",
+    alt: "Noa-Dihing river running past pebble banks and forested mountains in Namdapha",
+    caption: "Namdapha River, Changlang",
+  },
+  {
+    src: "/images/namdapha-peaks.webp",
+    alt: "Snow-dusted Eastern Himalayan peaks visible above Namdapha near Deban",
+    caption: "Near Deban, Namdapha",
   },
 ] as const;
 
 export const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "Council", href: "/council" },
-  { label: "Teams", href: "/teams" },
+  { label: "The House", href: "/the-house" },
+  { label: "Events", href: "/events" },
   { label: "Resources", href: "/resources" },
+  { label: "Council", href: "/council" },
 ] as const;
 
 export const PULSE_UPDATES = [
@@ -346,19 +365,105 @@ export const REGIONS = [
   { zone: "Guwahati / Assam", lead: "Priyanka B.", members: "90+" },
 ] as const;
 
-export const DOMAINS = [
-  { name: "Geek Squad", focus: "Coding, hackathons, robotics" },
-  { name: "The Battleground", focus: "BGMI squads and scrimmages" },
-  { name: "Valorant Vanguards", focus: "Tactical FPS tournaments" },
-  { name: "Clanforge", focus: "Clash of Clans strategy" },
-  { name: "Knights64", focus: "Chess, puzzles and blitz nights" },
-  { name: "ElectroSphere", focus: "ES students, IoT and hardware" },
-  { name: "Trivia Titans", focus: "Quizzes and practice sessions" },
-  { name: "Kavya", focus: "Poetry, prose and storytelling" },
-  { name: "Pulse of Arts", focus: "Photography, dance, music, sketching" },
-  { name: "The Podium", focus: "Debate, JAM and public speaking" },
-  { name: "WebOps", focus: "The portal, tooling and design" },
-] as const;
+export type DomainInfo = {
+  name: string;
+  focus: string;
+  category: "Tech" | "Creative" | "Esports" | "Sports";
+  lead: string;
+  meetingTime: string;
+  joinUrl: string;
+};
+
+export const DOMAINS: DomainInfo[] = [
+  {
+    name: "Geek Squad",
+    focus: "Coding, hackathons, robotics",
+    category: "Tech",
+    lead: "Kunal Verma",
+    meetingTime: "Sundays · 7:00 PM IST",
+    joinUrl: "",
+  },
+  {
+    name: "The Battleground",
+    focus: "BGMI squads and scrimmages",
+    category: "Esports",
+    lead: "To be announced",
+    meetingTime: "Fridays · 9:00 PM IST",
+    joinUrl: "",
+  },
+  {
+    name: "Valorant Vanguards",
+    focus: "Tactical FPS tournaments",
+    category: "Esports",
+    lead: "To be announced",
+    meetingTime: "Saturdays · 9:00 PM IST",
+    joinUrl: "",
+  },
+  {
+    name: "Clanforge",
+    focus: "Clash of Clans strategy",
+    category: "Esports",
+    lead: "To be announced",
+    meetingTime: "Thursdays · 8:30 PM IST",
+    joinUrl: "",
+  },
+  {
+    name: "Knights64",
+    focus: "Chess, puzzles and blitz nights",
+    category: "Sports",
+    lead: "To be announced",
+    meetingTime: "Wednesdays · 8:00 PM IST",
+    joinUrl: "",
+  },
+  {
+    name: "ElectroSphere",
+    focus: "ES students, IoT and hardware",
+    category: "Tech",
+    lead: "To be announced",
+    meetingTime: "Saturdays · 6:00 PM IST",
+    joinUrl: "",
+  },
+  {
+    name: "Trivia Titans",
+    focus: "Quizzes and practice sessions",
+    category: "Sports",
+    lead: "To be announced",
+    meetingTime: "Sundays · 5:00 PM IST",
+    joinUrl: "",
+  },
+  {
+    name: "Kavya",
+    focus: "Poetry, prose and storytelling",
+    category: "Creative",
+    lead: "Pooja Nair",
+    meetingTime: "Alt. Saturdays · 7:30 PM IST",
+    joinUrl: "",
+  },
+  {
+    name: "Pulse of Arts",
+    focus: "Photography, dance, music, sketching",
+    category: "Creative",
+    lead: "Pooja Nair",
+    meetingTime: "Sundays · 6:00 PM IST",
+    joinUrl: "",
+  },
+  {
+    name: "The Podium",
+    focus: "Debate, JAM and public speaking",
+    category: "Creative",
+    lead: "To be announced",
+    meetingTime: "Tuesdays · 8:00 PM IST",
+    joinUrl: "",
+  },
+  {
+    name: "WebOps",
+    focus: "The portal, tooling and design",
+    category: "Tech",
+    lead: "Satyam Raj",
+    meetingTime: "Saturdays · 8:00 PM IST",
+    joinUrl: "",
+  },
+];
 
 export type ArenaEvent = {
   title: string;
@@ -574,7 +679,7 @@ export const ACADEMIC_RESOURCES: AcademicResource[] = [
     size: "4.1 MB",
     updated: "Oct 2026",
     summary: "Annotated PYQs with step-by-step linear algebra and multivariable calculus solutions.",
-    href: PORTAL_URL,
+    href: "",
   },
   {
     id: "pyq-stats1-2025",
@@ -588,7 +693,7 @@ export const ACADEMIC_RESOURCES: AcademicResource[] = [
     size: "3.4 MB",
     updated: "Sep 2026",
     summary: "Past papers, probability distributions cheat-sheet and worked mock exams.",
-    href: PORTAL_URL,
+    href: "",
   },
   {
     id: "pyq-mlp-2026",
@@ -602,7 +707,7 @@ export const ACADEMIC_RESOURCES: AcademicResource[] = [
     size: "18.2 MB",
     updated: "Oct 2026",
     summary: "Sklearn pipelines, past coding prompts and model evaluation checklists.",
-    href: PORTAL_URL,
+    href: "",
   },
   {
     id: "pyq-dbms-2025",
@@ -616,7 +721,7 @@ export const ACADEMIC_RESOURCES: AcademicResource[] = [
     size: "2.8 MB",
     updated: "Aug 2026",
     summary: "Solved ER diagrams, relational algebra drills and end-term query sets.",
-    href: PORTAL_URL,
+    href: "",
   },
   {
     id: "notes-python-2026",
@@ -630,7 +735,7 @@ export const ACADEMIC_RESOURCES: AcademicResource[] = [
     size: "6.8 MB",
     updated: "Oct 2026",
     summary: "Week 1–12 concise revision guide with recursion traces and OPPE patterns.",
-    href: PORTAL_URL,
+    href: "",
   },
   {
     id: "notes-dl-2026",
@@ -644,7 +749,7 @@ export const ACADEMIC_RESOURCES: AcademicResource[] = [
     size: "9.4 MB",
     updated: "Oct 2026",
     summary: "CNNs, Transformers, attention derivations and PyTorch debugging notes.",
-    href: PORTAL_URL,
+    href: "",
   },
   {
     id: "notes-stats2-2025",
@@ -658,7 +763,7 @@ export const ACADEMIC_RESOURCES: AcademicResource[] = [
     size: "1.9 MB",
     updated: "Jul 2026",
     summary: "Two-page printable formula reference plus senior doubt-session annotations.",
-    href: PORTAL_URL,
+    href: "",
   },
   {
     id: "notes-appdev-2026",
@@ -672,7 +777,7 @@ export const ACADEMIC_RESOURCES: AcademicResource[] = [
     size: "5.2 MB",
     updated: "Sep 2026",
     summary: "MVC patterns, SQLAlchemy quick reference and project viva preparation guide.",
-    href: PORTAL_URL,
+    href: "",
   },
   {
     id: "doc-handbook-2026",
@@ -682,8 +787,8 @@ export const ACADEMIC_RESOURCES: AcademicResource[] = [
     course: "General",
     year: "2026",
     term: "Jan Term",
-    format: "Official PDF",
-    size: "1.5 MB",
+    format: "Official Portal",
+    size: "Online",
     updated: "Oct 2026",
     summary: "Updated credit structure, attendance rules, makeup exam process and scholarship slabs.",
     href: PROGRAMME_URL,
@@ -700,7 +805,7 @@ export const ACADEMIC_RESOURCES: AcademicResource[] = [
     size: "0.8 MB",
     updated: "Sep 2026",
     summary: "Editable proposal template, milestone checklist and sample submission deck.",
-    href: PORTAL_URL,
+    href: "",
   },
   {
     id: "doc-bonafide-form",
@@ -710,8 +815,8 @@ export const ACADEMIC_RESOURCES: AcademicResource[] = [
     course: "General",
     year: "2025",
     term: "Sep Term",
-    format: "Form Links",
-    size: "0.4 MB",
+    format: "Official Portal",
+    size: "Online",
     updated: "Aug 2026",
     summary: "Direct instructions for administrative requests via the IITM BS support desk.",
     href: PROGRAMME_URL,

@@ -66,29 +66,29 @@ export function CgpaCalculator() {
   return (
     <section
       aria-labelledby="cgpa-calc-title"
-      className="rounded-3xl border border-[#d9c094] bg-[#fffaf0] p-6 text-espresso shadow-[0_12px_32px_-16px_rgba(37,22,17,0.18)] sm:p-8"
+      className="card-light"
     >
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3
             id="cgpa-calc-title"
-            className="font-display text-2xl font-bold tracking-wide text-espresso"
+            className="font-display text-2xl font-semibold text-espresso"
           >
-            CGPA Calculator
+            CGPA calculator
           </h3>
           <p className="mt-1 text-sm text-espresso-muted">
             Estimate your IITM BS term GPA or cumulative score using official
             10-point grade weights.
           </p>
         </div>
-        <div className="rounded-2xl border border-[#d9c094] bg-ivory px-5 py-3 text-right">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-espresso-muted">
+        <div className="rounded-[12px] border border-border-light bg-ivory px-5 py-3 text-right">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-espresso-muted">
             Projected CGPA
           </p>
-          <p className="font-display text-3xl font-bold text-[#9f2d1b]">
+          <p className="font-display text-3xl font-semibold text-oxblood-700">
             {stats.cgpa.toFixed(2)}
           </p>
-          <p className="font-mono text-[10.5px] text-espresso-muted">
+          <p className="font-mono text-xs text-espresso-muted">
             {stats.totalCredits} total credits
           </p>
         </div>
@@ -98,7 +98,7 @@ export function CgpaCalculator() {
         {rows.map((row) => (
           <div
             key={row.id}
-            className="grid grid-cols-12 items-center gap-2.5 rounded-2xl border border-[#e3cfa8] bg-white p-3"
+            className="grid grid-cols-12 items-center gap-3 rounded-[12px] border border-border-light bg-ivory-soft p-3"
           >
             <div className="col-span-12 sm:col-span-6">
               <label className="sr-only" htmlFor={`cgpa-course-${row.id}`}>
@@ -157,9 +157,9 @@ export function CgpaCalculator() {
                 onClick={() => removeRow(row.id)}
                 disabled={rows.length <= 1}
                 aria-label={`Remove ${row.course}`}
-                className="grid h-9 w-9 place-items-center rounded-xl border border-[#e3cfa8] text-espresso-muted transition-colors hover:border-oxblood hover:bg-[#fde8de] hover:text-oxblood disabled:opacity-40"
+                className="grid h-11 w-11 place-items-center rounded-[8px] border border-border-control text-espresso transition-colors hover:border-oxblood hover:bg-oxblood-50 hover:text-oxblood disabled:opacity-40"
               >
-                <Trash2 size={15} aria-hidden="true" />
+                <Trash2 size={16} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -170,17 +170,17 @@ export function CgpaCalculator() {
         <button
           type="button"
           onClick={addRow}
-          className="inline-flex items-center gap-1.5 rounded-full border border-espresso bg-espresso px-4 py-2 text-xs font-bold text-ivory transition-colors hover:bg-oxblood"
+          className="btn btn-primary-light"
         >
-          <Plus size={14} aria-hidden="true" />
+          <Plus size={15} aria-hidden="true" />
           Add course
         </button>
         <button
           type="button"
           onClick={reset}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#c9af83] bg-white px-4 py-2 text-xs font-bold text-espresso transition-colors hover:bg-ivory"
+          className="btn btn-secondary-light"
         >
-          <RotateCcw size={13} aria-hidden="true" />
+          <RotateCcw size={14} aria-hidden="true" />
           Reset sample
         </button>
       </div>

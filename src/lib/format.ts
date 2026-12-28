@@ -53,6 +53,13 @@ export function slug(value: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
+export function maskRoll(roll: string | undefined): string {
+  if (!roll) return "—";
+  const clean = roll.trim();
+  if (clean.length <= 5) return "•••••";
+  return `${clean.slice(0, 4)}••••${clean.slice(-2)}`;
+}
+
 export function certificateCode(prefix = "NAM"): string {
   const year = new Date().getFullYear();
   const random = Math.random().toString(36).slice(2, 6).toUpperCase();

@@ -378,16 +378,7 @@ export function CinematicPortal() {
               transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
               className="relative mb-6 flex items-center justify-center sm:mb-7"
             >
-              {/* Soft carved stone ring behind the purple crest */}
-              <span
-                aria-hidden="true"
-                className="absolute -inset-4 rounded-full border border-saffron/30 bg-charcoal/45 shadow-[0_0_55px_rgba(255,105,41,0.28)] backdrop-blur-[2px]"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute -inset-7 rounded-full border border-saffron/12"
-              />
-              <Crest size={88} halo title="Namdapha House Purple Emblem" />
+              <Crest size={148} halo title="Namdapha House Purple Emblem" />
             </motion.div>
 
             {/* Embossed Fiery-Gold Title */}
@@ -431,8 +422,7 @@ export function CinematicPortal() {
                 type="button"
                 onClick={enterHouse}
                 disabled={phase === "entering"}
-                data-cursor-label="Enter"
-                className="btn btn-ember group px-8 py-4 text-sm tracking-[0.08em] uppercase sm:px-9 sm:py-4 sm:text-[15px]"
+                className="btn btn-primary-dark group"
               >
                 Enter the House
                 <ArrowRight
